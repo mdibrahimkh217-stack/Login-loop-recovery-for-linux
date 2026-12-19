@@ -4,7 +4,7 @@
 
 **A tiny recovery console for Linux login loops — for when the disk is full and your desktop just keeps bouncing you back to the login screen.**
 
-![version](https://img.shields.io/badge/version-0.3.11-blue)
+![version](https://img.shields.io/badge/version-0.3.12-blue)
 ![platform](https://img.shields.io/badge/platform-Linux-lightgrey)
 ![display manager](https://img.shields.io/badge/display%20manager-LightDM%20%2F%20X11-green)
 ![GUI](https://img.shields.io/badge/GUI-PySide6-informational)
@@ -24,7 +24,7 @@
   <tr>
     <td align="center"><img src="docs/screenshots/gui-reserve.png" width="280" alt="GUI reserve space tab"><br><sub><b>GUI</b> · Reserve space (dark mode)</sub></td>
     <td align="center"><img src="docs/screenshots/gui-profiles.png" width="280" alt="GUI command profiles tab"><br><sub><b>GUI</b> · Command profiles</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/tui-diagnose.png" width="280" alt="Diagnose results"><br><sub><b>Diagnose</b> · scan results, drive checks</sub></td>
   </tr>
 </table>
 
@@ -72,6 +72,14 @@ Press **Ctrl+Alt+F8** to open the recovery console. The normal login console (**
 
 ## 🚀 Install
 
+**Easiest:** download `login-loop-recovery_<version>_all.deb` from the [Releases](../../releases) page and install it:
+
+```bash
+sudo apt install ./login-loop-recovery_<version>_all.deb
+```
+
+**From source:**
+
 ```bash
 sudo ./llr-setup            # add --no-grub to skip the GRUB entry
 llr-gui                     # settings GUI (needs PySide6)
@@ -89,6 +97,7 @@ Headless-checked only (0.3.8): the screenshot save, the Log & Screenshot lists, 
 
 ## 📝 Changelog
 
+- **0.3.12** — Added the Diagnose screenshot; the `.deb` is published under GitHub Releases.
 - **0.3.11** — README rewritten with screenshots (`docs/screenshots/`).
 - **0.3.10** — Fixed the GUI tab showing `Log _Screenshot` (Qt treats a single `&` as a shortcut marker; now written as `&&`).
 - **0.3.9** — "Log & SS" renamed to "Log & Screenshot" (TUI and GUI); Dark mode checkbox in GUI Appearance.

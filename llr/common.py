@@ -8,7 +8,7 @@ import re
 import subprocess
 import time
 
-VERSION = "0.3.11"
+VERSION = "0.3.12"
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(APP_DIR, "data")
 CONF_DIR = os.environ.get("LLR_CONF_DIR", "/etc/llr")
