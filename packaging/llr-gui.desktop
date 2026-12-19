@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Login Loop Recovery
+GenericName=Login loop recovery tool
+Comment=Login Loop Recovery v@VERSION@: reserve space, offline backup, command profiles
+Exec=/usr/bin/llr-gui
+Icon=system-run
+Terminal=false
+StartupWMClass=llr-gui
+Categories=System;Settings;Utility;
+Keywords=login loop;login;loop;recovery;llr;lightdm;black screen;stuck login;display manager;

@@ -1,0 +1,17 @@
+[Unit]
+Description=Login Loop Recovery v@VERSION@ console (recovery boot, switches to tty8)
+After=basic.target
+
+[Service]
+ExecStartPre=-/usr/bin/chvt 8
+ExecStart=/opt/llr/bin/llr-tui
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty8
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+Environment=TERM=linux LANG=C.UTF-8
+Restart=always
+RestartSec=1

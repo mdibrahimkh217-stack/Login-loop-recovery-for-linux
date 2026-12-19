@@ -1,0 +1,44 @@
+#!/bin/sh
+# Installs Login Loop Recovery from this folder. Run as root. Use --no-grub to skip the GRUB entry.
+set -e
+[ "$(id -u)" = 0 ] || { echo "Run as root."; exit 1; }
+SRC=$(cd "$(dirname "$0")" && pwd)
+VER=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' "$SRC/llr/common.py")
+STAGE=$(mktemp -d); trap 'rm -rf "$STAGE"' EXIT
+cp -r "$SRC/packaging" "$STAGE/packaging"; sed -i "s/@VERSION@/$VER/g" "$STAGE"/packaging/*
+PK="$STAGE/packaging"
+DEST=/opt/llr
+rm -rf "$DEST.new"; mkdir -p "$DEST.new"
+cp -r "$SRC/llr" "$SRC/bin" "$DEST.new/"
+find "$DEST.new" -name __pycache__ -prune -exec rm -rf {} +
+rm -rf "$DEST"; mv "$DEST.new" "$DEST"
+chmod 755 "$DEST"/bin/*
+for b in llr-tui llr-gui llr-backup llr-config-write; do ln -sf "$DEST/bin/$b" "/usr/local/bin/$b"; done
+mkdir -p /etc/llr/profiles /var/lib/llr /var/log/llr
+chmod 755 /etc/llr /etc/llr/profiles /var/lib/llr
+[ -d /usr/share/polkit-1/actions ] && install -m 644 "$PK/org.llr.policy" /usr/share/polkit-1/actions/org.llr.policy
+install -m 644 "$PK/llr-tui.service" /etc/systemd/system/llr-tui.service
+install -m 644 "$PK/llr-tui-recovery.service" /etc/systemd/system/llr-tui-recovery.service
+install -m 644 "$PK/llr-recovery.target" /etc/systemd/system/llr-recovery.target
+python3 - <<'PY'
+import sys
+sys.path.insert(0, "/opt/llr")
+from llr import common as C, reserve
+cfg = C.load_config()
+if not __import__("os").path.exists(C.CONFIG_PATH):
+    C.write_json_atomic(C.CONFIG_PATH, cfg)
+try:
+    reserve.create_for_config(cfg)
+except Exception as e:
+    print("reserve not created:", e)
+PY
+if [ "$1" != "--no-grub" ] && [ -d /etc/grub.d ]; then
+    install -m 755 "$PK/45_llr_recovery" /etc/grub.d/45_llr_recovery
+    if command -v update-grub >/dev/null 2>&1; then update-grub
+    elif command -v grub2-mkconfig >/dev/null 2>&1; then grub2-mkconfig -o /boot/grub2/grub.cfg
+    elif command -v grub-mkconfig >/dev/null 2>&1; then grub-mkconfig -o /boot/grub/grub.cfg; fi
+fi
+install -m 644 "$PK/llr-gui.desktop" /usr/share/applications/llr-gui.desktop 2>/dev/null || true
+systemctl daemon-reload
+systemctl enable --now llr-tui.service
+echo "Login Loop Recovery v$VER installed. Press Ctrl+Alt+F8."

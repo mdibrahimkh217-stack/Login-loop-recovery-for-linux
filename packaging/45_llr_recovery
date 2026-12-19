@@ -1,0 +1,36 @@
+#!/bin/sh
+# Best-effort GRUB entry: boots the newest kernel into the Login Loop Recovery v@VERSION@ text console.
+kernel=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -n 1)
+[ -n "$kernel" ] || exit 0
+ver=${kernel#/boot/vmlinuz-}
+initrd=""
+for f in "/boot/initrd.img-$ver" "/boot/initramfs-$ver.img" "/boot/initramfs-linux.img"; do
+    [ -e "$f" ] && initrd=$f && break
+done
+ruuid=$(findmnt -no UUID / | head -n 1)
+[ -n "$ruuid" ] || exit 0
+if findmnt -n /boot >/dev/null 2>&1; then
+    prefix=""; bsrc=/boot
+else
+    prefix="/boot"; bsrc=/
+fi
+buuid=$(findmnt -no UUID "$bsrc" | head -n 1)
+fstype=$(findmnt -no FSTYPE "$bsrc" | head -n 1)
+case "$fstype" in
+    ext2|ext3|ext4) fsmod=ext2 ;;
+    btrfs) fsmod=btrfs ;;
+    xfs) fsmod=xfs ;;
+    *) fsmod=$fstype ;;
+esac
+flags=$(findmnt -no OPTIONS / | tr ',' '\n' | grep '^subvol=' | head -n 1)
+[ -n "$flags" ] && flags="rootflags=$flags"
+cat <<MENU
+menuentry 'Login Loop Recovery v@VERSION@ (text console tool)' --class gnu-linux --class os {
+	insmod part_gpt
+	insmod part_msdos
+	insmod $fsmod
+	search --no-floppy --fs-uuid --set=root $buuid
+	linux ${prefix}/$(basename "$kernel") root=UUID=$ruuid rw $flags systemd.unit=llr-recovery.target
+$( [ -n "$initrd" ] && echo "	initrd ${prefix}/$(basename "$initrd")" )
+}
+MENU

@@ -1,0 +1,757 @@
+[
+  {
+    "id": "disk_usage",
+    "category": "Disk space",
+    "title": "Show free space and inodes",
+    "explain": "Shows free space and free inodes on every mounted disk. A full disk or no free inodes is the most common cause of a login loop.",
+    "cmd": "df -hT; echo; df -i",
+    "risk": "green",
+    "sudo": false,
+    "verified": true
+  },
+  {
+    "id": "big_dirs_root",
+    "category": "Disk space",
+    "title": "Largest folders on / (top 25)",
+    "explain": "Lists the biggest folders on the root disk. Can take a minute on big disks.",
+    "cmd": "du -xh --max-depth=2 / 2>/dev/null | sort -rh | head -25",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "big_dirs_home",
+    "category": "Disk space",
+    "title": "Largest folders in /home (top 25)",
+    "explain": "Lists the biggest folders under /home, to find what fills the disk.",
+    "cmd": "du -xh --max-depth=2 /home 2>/dev/null | sort -rh | head -25",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "big_files",
+    "category": "Disk space",
+    "title": "Files bigger than 100 MB on /",
+    "explain": "Finds very large files on the root disk, biggest first.",
+    "cmd": "find / -xdev -type f -size +100M -printf '%s\\t%p\\n' 2>/dev/null | sort -rn | head -20 | awk -F'\\t' '{printf \"%.1f MB  %s\\n\", $1/1048576, $2}'",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "old_logs",
+    "category": "Disk space",
+    "title": "Biggest files in /var/log",
+    "explain": "Shows the largest log files. Runaway logs often fill a disk.",
+    "cmd": "ls -lhS /var/log | head -20",
+    "risk": "green",
+    "sudo": false,
+    "verified": false
+  },
+  {
+    "id": "journal_size",
+    "category": "Disk space",
+    "title": "How much space the journal uses",
+    "explain": "Shows disk space used by systemd journal logs.",
+    "cmd": "journalctl --disk-usage",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "journal_vacuum",
+    "category": "Disk space",
+    "title": "Shrink journal logs to 200 MB",
+    "explain": "Deletes the oldest systemd journal logs until 200 MB remain. Old logs are lost.",
+    "cmd": "journalctl --vacuum-size=200M",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "trash_size",
+    "category": "Disk space",
+    "title": "Size of a user's Trash",
+    "explain": "Shows how much space a user's Trash folder uses.",
+    "cmd": "du -sh {home}/.local/share/Trash 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "empty_trash",
+    "category": "Disk space",
+    "title": "Empty a user's Trash",
+    "explain": "Permanently deletes everything in the chosen user's Trash folder.",
+    "cmd": "rm -rf -- {home}/.local/share/Trash/files {home}/.local/share/Trash/info",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "apt_clean",
+    "category": "Disk space",
+    "title": "Clear the package download cache (apt)",
+    "explain": "Deletes downloaded .deb files from the apt cache. Installed software is not touched.",
+    "cmd": "apt-get clean",
+    "risk": "green",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "apt"
+      ]
+    }
+  },
+  {
+    "id": "dnf_clean",
+    "category": "Disk space",
+    "title": "Clear the package cache (dnf)",
+    "explain": "Deletes cached package data. Installed software is not touched.",
+    "cmd": "dnf clean all",
+    "risk": "green",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "dnf"
+      ]
+    }
+  },
+  {
+    "id": "pacman_clean",
+    "category": "Disk space",
+    "title": "Clear old package cache (pacman)",
+    "explain": "Removes cached packages that are no longer installed.",
+    "cmd": "pacman -Sc --noconfirm",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "pacman"
+      ]
+    }
+  },
+  {
+    "id": "zypper_clean",
+    "category": "Disk space",
+    "title": "Clear the package cache (zypper)",
+    "explain": "Deletes cached package data. Installed software is not touched.",
+    "cmd": "zypper clean --all",
+    "risk": "green",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "zypper"
+      ]
+    }
+  },
+  {
+    "id": "tmp_show",
+    "category": "Permissions",
+    "title": "Show /tmp permissions",
+    "explain": "/tmp must be mode 1777 (drwxrwxrwt). Wrong permissions break graphical logins.",
+    "cmd": "ls -ld /tmp",
+    "risk": "green",
+    "sudo": false,
+    "verified": true
+  },
+  {
+    "id": "tmp_sticky",
+    "category": "Permissions",
+    "title": "Fix /tmp permissions (1777)",
+    "explain": "Sets /tmp to the correct mode 1777 (sticky bit, writable by everyone).",
+    "cmd": "chmod 1777 /tmp",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "home_show",
+    "category": "Permissions",
+    "title": "Show a user's home folder owner",
+    "explain": "Shows owner and permissions of a user's home folder. It must belong to that user.",
+    "cmd": "ls -ld {home}",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "home_owner_fix",
+    "category": "Permissions",
+    "title": "Fix home folder owner (top level only)",
+    "explain": "Makes the chosen user the owner of their own home folder itself. Files inside are NOT changed.",
+    "cmd": "chown {user}: {home}",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "xauth_show",
+    "category": "Permissions",
+    "title": "Show X authority files of a user",
+    "explain": "Shows owner and permissions of .Xauthority and .ICEauthority. If they belong to root, the login loops.",
+    "cmd": "ls -l {home}/.Xauthority {home}/.ICEauthority 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "xauth_reset",
+    "category": "Permissions",
+    "title": "Reset .Xauthority (keeps a backup)",
+    "explain": "Renames the old .Xauthority to .Xauthority.bak-<time>, creates a fresh empty one, and gives the user ownership (mode 600).",
+    "cmd": "f={home}/.Xauthority; [ -e \"$f\" ] && mv -- \"$f\" \"$f.bak-$(date +%Y%m%d-%H%M%S)\"; : > \"$f\"; chown {user}: \"$f\"; chmod 600 \"$f\"; ls -l \"$f\"",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "xsession_errors",
+    "category": "Permissions",
+    "title": "Show a user's .xsession-errors (last 40 lines)",
+    "explain": "Shows the last messages of the user's graphical session, which often name the cause.",
+    "cmd": "tail -n 40 {home}/.xsession-errors 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "dm_status",
+    "category": "Display manager",
+    "title": "Display manager status",
+    "explain": "Shows whether the login screen service is running and its latest messages.",
+    "cmd": "systemctl status display-manager --no-pager -l 2>&1 | head -40",
+    "risk": "green",
+    "sudo": false,
+    "verified": false
+  },
+  {
+    "id": "dm_log_journal",
+    "category": "Display manager",
+    "title": "Display manager log (this boot)",
+    "explain": "Shows the last 80 log lines of the login screen service for this boot.",
+    "cmd": "journalctl -b -u display-manager --no-pager -n 80",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "dm_log_lightdm",
+    "category": "Display manager",
+    "title": "LightDM log files",
+    "explain": "Shows the end of the LightDM and X server log files.",
+    "cmd": "tail -n 60 /var/log/lightdm/lightdm.log /var/log/lightdm/x-0.log 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "dm": [
+        "lightdm"
+      ]
+    }
+  },
+  {
+    "id": "xorg_log",
+    "category": "Display manager",
+    "title": "Xorg log (last 60 lines)",
+    "explain": "Shows the end of the X server log, useful for graphics driver errors.",
+    "cmd": "tail -n 60 /var/log/Xorg.0.log 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "gdm_conf_show",
+    "category": "Display manager",
+    "title": "GDM settings (Wayland on/off)",
+    "explain": "Shows GDM's custom.conf. WaylandEnable=false forces the older X11 login.",
+    "cmd": "grep -n '' /etc/gdm3/custom.conf /etc/gdm/custom.conf 2>&1 | head -40",
+    "risk": "green",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "dm": [
+        "gdm"
+      ]
+    }
+  },
+  {
+    "id": "sddm_conf_show",
+    "category": "Display manager",
+    "title": "SDDM settings",
+    "explain": "Shows the SDDM configuration files.",
+    "cmd": "cat /etc/sddm.conf /etc/sddm.conf.d/*.conf 2>&1 | head -60",
+    "risk": "green",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "dm": [
+        "sddm"
+      ]
+    }
+  },
+  {
+    "id": "dm_restart",
+    "category": "Display manager",
+    "title": "Restart the login screen service",
+    "explain": "Restarts the display manager. Any open graphical session will be closed. Save your work first.",
+    "cmd": "systemctl restart display-manager",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "backup_verify",
+    "category": "Packages",
+    "title": "Verify the offline backup",
+    "explain": "Checks the saved display-manager package files against their recorded checksums.",
+    "cmd": "llr-backup --verify",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "pkg_dpkg_configure",
+    "category": "Packages",
+    "title": "Finish interrupted package setup (dpkg)",
+    "explain": "Runs dpkg --configure -a to complete installs that were interrupted.",
+    "cmd": "dpkg --configure -a",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "apt"
+      ]
+    }
+  },
+  {
+    "id": "reinstall_apt",
+    "category": "Packages",
+    "title": "Reinstall display manager from offline backup (apt)",
+    "explain": "Verifies the backup checksums, then reinstalls the saved .deb files with dpkg (missing config files are restored) and finishes configuration. Never purges anything.",
+    "cmd": "llr-backup --verify && dpkg -i --force-confmiss {backup_dir}/*.deb && dpkg --configure -a",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "apt"
+      ]
+    }
+  },
+  {
+    "id": "reinstall_dnf",
+    "category": "Packages",
+    "title": "Reinstall display manager from offline backup (dnf/rpm)",
+    "explain": "Verifies the backup checksums, then reinstalls the saved .rpm files.",
+    "cmd": "llr-backup --verify && rpm -Uvh --replacepkgs {backup_dir}/*.rpm",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "dnf"
+      ]
+    }
+  },
+  {
+    "id": "reinstall_pacman",
+    "category": "Packages",
+    "title": "Reinstall display manager from offline backup (pacman)",
+    "explain": "Verifies the backup checksums, then reinstalls the saved packages.",
+    "cmd": "llr-backup --verify && pacman -U --noconfirm {backup_dir}/*.pkg.tar.*",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "pacman"
+      ]
+    }
+  },
+  {
+    "id": "reinstall_zypper",
+    "category": "Packages",
+    "title": "Reinstall display manager from offline backup (zypper/rpm)",
+    "explain": "Verifies the backup checksums, then reinstalls the saved .rpm files.",
+    "cmd": "llr-backup --verify && rpm -Uvh --replacepkgs {backup_dir}/*.rpm",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "zypper"
+      ]
+    }
+  },
+  {
+    "id": "lightdm_hooks_show",
+    "category": "Login & sessions",
+    "title": "LightDM hook scripts: do they exist?",
+    "explain": "Lists every *-script line in the LightDM config and marks the file OK or MISSING. A missing session-setup-script or session-cleanup-script makes every login fail.",
+    "cmd": "grep -rnE '^[ ]*[a-z-]*-script *=' /etc/lightdm/ 2>/dev/null | while IFS= read -r l; do p=$(printf '%s' \"$l\" | sed 's/.*= *//'); if [ -x \"$p\" ]; then echo \"OK       $l\"; else echo \"MISSING  $l\"; fi; done; echo; echo '(nothing above = no hook scripts are set)'",
+    "risk": "green",
+    "sudo": false,
+    "verified": false,
+    "match": {
+      "dm": [
+        "lightdm"
+      ]
+    }
+  },
+  {
+    "id": "lightdm_conf_list",
+    "category": "Login & sessions",
+    "title": "Show all LightDM config files",
+    "explain": "Lists /etc/lightdm/lightdm.conf.d and prints every config file, so you can see custom hooks.",
+    "cmd": "ls -l /etc/lightdm/lightdm.conf.d/ 2>&1; for f in /etc/lightdm/lightdm.conf /etc/lightdm/lightdm.conf.d/*.conf; do [ -f \"$f\" ] || continue; echo; echo \"== $f\"; cat \"$f\"; done",
+    "risk": "green",
+    "sudo": false,
+    "verified": false,
+    "match": {
+      "dm": [
+        "lightdm"
+      ]
+    }
+  },
+  {
+    "id": "lightdm_failsafe_move",
+    "category": "Login & sessions",
+    "title": "Move 99-disk-failsafe.conf aside (backup)",
+    "explain": "Moves the broken failsafe hook file to /root/llr-moved/ (not /tmp, so it survives a reboot) and lists the folder to prove it is gone. Move it back with mv to undo.",
+    "cmd": "mkdir -p /root/llr-moved && mv -v /etc/lightdm/lightdm.conf.d/99-disk-failsafe.conf /root/llr-moved/99-disk-failsafe.conf.bak && echo && ls -l /etc/lightdm/lightdm.conf.d/",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "dm": [
+        "lightdm"
+      ]
+    }
+  },
+  {
+    "id": "lightdm_snippet_move",
+    "category": "Login & sessions",
+    "title": "Move a chosen LightDM config file aside (backup)",
+    "explain": "You pick one file from /etc/lightdm. It is moved to /root/llr-moved/ with a time stamp. Use it for any custom hook that points to a missing script.",
+    "cmd": "mkdir -p /root/llr-moved && mv -v {lightdm_snippet} /root/llr-moved/$(basename {lightdm_snippet}).bak-$(date +%Y%m%d-%H%M%S) && echo && ls -l /etc/lightdm/ /etc/lightdm/lightdm.conf.d/",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "dm": [
+        "lightdm"
+      ]
+    }
+  },
+  {
+    "id": "llr_moved_show",
+    "category": "Login & sessions",
+    "title": "Show files this tool moved aside",
+    "explain": "Lists /root/llr-moved and the .llr-moved folders in home folders, so you can move a file back.",
+    "cmd": "ls -lA /root/llr-moved /home/*/.llr-moved 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "session_show",
+    "category": "Login & sessions",
+    "title": "Show desktop sessions and a user's default session",
+    "explain": "Shows the installed session files, the user's .dmrc and the AccountsService record. A default session that no longer exists causes an instant return to the login screen.",
+    "cmd": "ls /usr/share/xsessions /usr/share/wayland-sessions 2>&1; echo; echo \"--- .dmrc of {user}\"; cat {home}/.dmrc 2>&1; echo; echo \"--- AccountsService\"; cat /var/lib/AccountsService/users/{user} 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "session_set",
+    "category": "Login & sessions",
+    "title": "Set a user's default desktop session (.dmrc + AccountsService)",
+    "explain": "You pick the session (for example xfce, cinnamon, mate). Writes ~/.dmrc and updates the AccountsService record when it exists. A reboot or login-screen restart is needed afterwards.",
+    "cmd": "S={session}; printf '[Desktop]\\nSession=%s\\n' \"$S\" > {home}/.dmrc && chown {user}: {home}/.dmrc; f=/var/lib/AccountsService/users/{user}; [ -f \"$f\" ] && sed -i \"s/^XSession=.*/XSession=$S/;s/^Session=.*/Session=$S/\" \"$f\"; cat {home}/.dmrc; echo; cat \"$f\" 2>/dev/null",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "reboot_now",
+    "category": "Login & sessions",
+    "title": "Reboot the PC",
+    "explain": "Restarts the computer now. Save everything first.",
+    "cmd": "systemctl reboot",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "login_journal",
+    "category": "Login & sessions",
+    "title": "Login and session errors (this boot)",
+    "explain": "Searches this boot's journal for LightDM/GDM/SDDM, Xsession, PAM and session-script messages.",
+    "cmd": "journalctl -b --no-pager 2>&1 | grep -iE 'lightdm|gdm|sddm|xsession|pam_|session-(setup|cleanup)|no such file|permission denied' | tail -n 80",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "login_history",
+    "category": "Login & sessions",
+    "title": "Recent logins and failed logins",
+    "explain": "Shows the last logins and any authentication failures from this boot.",
+    "cmd": "last -n 15 2>&1; echo; journalctl -b --no-pager 2>&1 | grep -i 'authentication failure' | tail -n 15",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "startup_syntax",
+    "category": "Login & sessions",
+    "title": "Check a user's startup scripts for syntax errors",
+    "explain": "Runs bash -n (parse only, nothing is executed) on .profile, .bash_profile, .bashrc, .xprofile, .xsessionrc and .xsession.",
+    "cmd": "for f in {home}/.profile {home}/.bash_profile {home}/.bashrc {home}/.xprofile {home}/.xsessionrc {home}/.xsession; do [ -f \"$f\" ] || continue; if bash -n \"$f\" 2>&1; then echo \"OK            $f\"; else echo \"SYNTAX ERROR  $f\"; fi; done",
+    "risk": "green",
+    "sudo": false,
+    "verified": false
+  },
+  {
+    "id": "startup_move",
+    "category": "Login & sessions",
+    "title": "Move .xprofile / .xsessionrc / .xsession aside",
+    "explain": "A broken custom startup script can end the session at once. Moves these three files into ~/.llr-moved. Your normal .profile and .bashrc are not touched.",
+    "cmd": "mkdir -p {home}/.llr-moved; for f in .xprofile .xsessionrc .xsession; do [ -e {home}/$f ] && mv -v {home}/$f {home}/.llr-moved/$f.bak; done; chown -R {user}: {home}/.llr-moved; ls -la {home}/.llr-moved",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "etc_profile_syntax",
+    "category": "Login & sessions",
+    "title": "Check /etc/profile and /etc/profile.d for syntax errors",
+    "explain": "Parse-only check (bash -n) of the system-wide login scripts.",
+    "cmd": "for f in /etc/profile /etc/profile.d/*.sh; do [ -f \"$f\" ] || continue; if bash -n \"$f\" 2>&1; then echo \"OK            $f\"; else echo \"SYNTAX ERROR  $f\"; fi; done",
+    "risk": "green",
+    "sudo": false,
+    "verified": false
+  },
+  {
+    "id": "shell_show",
+    "category": "Login & sessions",
+    "title": "Show a user's login shell",
+    "explain": "A login shell that does not exist or is not listed in /etc/shells makes login fail.",
+    "cmd": "getent passwd {user}; echo; cat /etc/shells; echo; ls -l \"$(getent passwd {user} | cut -d: -f7)\" 2>&1",
+    "risk": "green",
+    "sudo": false,
+    "verified": false
+  },
+  {
+    "id": "shell_set_bash",
+    "category": "Login & sessions",
+    "title": "Set a user's login shell to /bin/bash",
+    "explain": "Runs chsh -s /bin/bash for the chosen user and shows the result.",
+    "cmd": "chsh -s /bin/bash {user}; getent passwd {user}",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "dotdirs_show",
+    "category": "Login & sessions",
+    "title": "Files in a home folder not owned by the user",
+    "explain": "Lists up to 50 files in the home folder that belong to another owner (usually root, after running a graphical program with sudo). Such files break desktop startup.",
+    "cmd": "ls -ld {home}; echo; find {home} -xdev ! -user {user} 2>/dev/null | head -n 50",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "dotdirs_owner_fix",
+    "category": "Login & sessions",
+    "title": "Give a user back .cache, .config, .local and auth files",
+    "explain": "chown -R of ~/.cache, ~/.config, ~/.local, ~/.ICEauthority and ~/.Xauthority to the user, and makes sure the user can use the home folder.",
+    "cmd": "chown -R {user}: {home}/.cache {home}/.config {home}/.local {home}/.ICEauthority {home}/.Xauthority 2>&1; chmod u+rwx {home}; ls -ld {home}",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "nologin_move",
+    "category": "Login & sessions",
+    "title": "Remove /etc/nologin (it blocks normal logins)",
+    "explain": "If /etc/nologin or /run/nologin exists, only root can log in. Moves /etc/nologin to /root/llr-moved and deletes /run/nologin (it is recreated at boot).",
+    "cmd": "ls -l /etc/nologin /run/nologin 2>&1; mkdir -p /root/llr-moved && [ -e /etc/nologin ] && mv -v /etc/nologin /root/llr-moved/nologin.bak; rm -fv /run/nologin; echo done",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "ro_show",
+    "category": "System health",
+    "title": "Is any disk mounted read-only?",
+    "explain": "A root or home partition that was remounted read-only (often after disk errors) makes login fail. Shows mount options and recent kernel disk errors.",
+    "cmd": "findmnt -no TARGET,OPTIONS / /home /var /tmp 2>&1; echo; dmesg 2>&1 | grep -iE 'remount|read-only|I/O error|EXT4-fs error|XFS|Buffer I/O' | tail -n 20",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "remount_rw",
+    "category": "System health",
+    "title": "Remount / read-write",
+    "explain": "Runs mount -o remount,rw /. If the disk has errors, run Chkdsk first.",
+    "cmd": "mount -o remount,rw / && findmnt -no TARGET,OPTIONS /",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "failed_units",
+    "category": "System health",
+    "title": "Failed system services",
+    "explain": "Lists services that failed to start.",
+    "cmd": "systemctl --failed --no-pager 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "boot_errors",
+    "category": "System health",
+    "title": "Error messages from this boot",
+    "explain": "Shows the last 60 error-level lines from this boot's journal.",
+    "cmd": "journalctl -b -p err --no-pager 2>&1 | tail -n 60",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "fstab_show",
+    "category": "System health",
+    "title": "Check /etc/fstab",
+    "explain": "Prints fstab and runs findmnt --verify to find entries that point to missing disks.",
+    "cmd": "cat /etc/fstab; echo; findmnt --verify 2>&1 | head -n 40",
+    "risk": "green",
+    "sudo": false,
+    "verified": false
+  },
+  {
+    "id": "gpu_show",
+    "category": "System health",
+    "title": "Graphics card and driver in use",
+    "explain": "Shows the graphics hardware, the kernel driver in use and the running kernel.",
+    "cmd": "lspci -k 2>&1 | grep -EA3 'VGA|3D|Display'; echo; uname -r",
+    "risk": "green",
+    "sudo": false,
+    "verified": false
+  },
+  {
+    "id": "xorg_conf_show",
+    "category": "System health",
+    "title": "Custom Xorg config files",
+    "explain": "A leftover /etc/X11/xorg.conf (for example from an old graphics driver) can stop X from starting.",
+    "cmd": "ls -l /etc/X11/xorg.conf /etc/X11/xorg.conf.d/ 2>&1; echo; cat /etc/X11/xorg.conf 2>/dev/null | head -n 60",
+    "risk": "green",
+    "sudo": false,
+    "verified": false
+  },
+  {
+    "id": "xorg_conf_move",
+    "category": "System health",
+    "title": "Move /etc/X11/xorg.conf aside (backup)",
+    "explain": "Moves it to /root/llr-moved so X uses automatic detection.",
+    "cmd": "mkdir -p /root/llr-moved && mv -v /etc/X11/xorg.conf /root/llr-moved/xorg.conf.bak-$(date +%Y%m%d-%H%M%S)",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "xlock_show",
+    "category": "System health",
+    "title": "Stale X lock files",
+    "explain": "Shows /tmp/.X*-lock files and whether Xorg is running.",
+    "cmd": "ls -la /tmp/.X*-lock /tmp/.X11-unix 2>&1; echo; pgrep -a Xorg 2>&1 || echo 'Xorg is not running'",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "xlock_clean",
+    "category": "System health",
+    "title": "Remove stale X lock files",
+    "explain": "Only when Xorg is NOT running: deletes /tmp/.X*-lock and old X sockets.",
+    "cmd": "pgrep -x Xorg >/dev/null && echo 'Xorg is running: nothing removed.' || { rm -fv /tmp/.X*-lock /tmp/.X11-unix/X*; echo done; }",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "tmp_big",
+    "category": "Disk space",
+    "title": "Biggest items in /tmp, /var/tmp and /var/cache",
+    "explain": "Shows the 20 largest folders and files in the temporary and cache areas.",
+    "cmd": "du -xh /tmp /var/tmp /var/cache 2>/dev/null | sort -rh | head -n 20",
+    "risk": "green",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "tmp_clean",
+    "category": "Disk space",
+    "title": "Delete files older than 1 day in /tmp and /var/tmp",
+    "explain": "Frees space used by old temporary files. Files newer than one day stay.",
+    "cmd": "find /tmp /var/tmp -xdev -mindepth 1 -mtime +1 -delete -print 2>/dev/null | tail -n 30; df -h /tmp",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false
+  },
+  {
+    "id": "dpkg_audit",
+    "category": "Packages",
+    "title": "Check for broken or half-installed packages (apt)",
+    "explain": "Runs dpkg --audit and apt-get check.",
+    "cmd": "dpkg --audit; echo; apt-get check 2>&1",
+    "risk": "green",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "apt"
+      ]
+    }
+  },
+  {
+    "id": "apt_fix_broken",
+    "category": "Packages",
+    "title": "Fix broken packages (apt, needs internet)",
+    "explain": "Runs apt-get -f install. It asks before changing anything.",
+    "cmd": "apt-get -f install",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "apt"
+      ]
+    }
+  },
+  {
+    "id": "apt_autoremove",
+    "category": "Disk space",
+    "title": "Remove unused packages and old kernels (apt)",
+    "explain": "Runs apt-get autoremove --purge. It lists what it will remove and asks first. Frees space.",
+    "cmd": "apt-get autoremove --purge",
+    "risk": "yellow",
+    "sudo": true,
+    "verified": false,
+    "match": {
+      "pm": [
+        "apt"
+      ]
+    }
+  }
+]

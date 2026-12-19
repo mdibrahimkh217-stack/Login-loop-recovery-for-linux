@@ -1,0 +1,20 @@
+[Unit]
+Description=Login Loop Recovery v@VERSION@ console (tty8)
+After=systemd-user-sessions.service plymouth-quit-wait.service getty@tty8.service
+Conflicts=getty@tty8.service
+
+[Service]
+ExecStart=/opt/llr/bin/llr-tui
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty8
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+Environment=TERM=linux LANG=C.UTF-8
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

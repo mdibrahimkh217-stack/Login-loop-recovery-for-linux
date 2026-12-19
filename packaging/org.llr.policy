@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>Login Loop Recovery v@VERSION@</vendor>
+  <action id="org.llr.config">
+    <description>Change Login Loop Recovery v@VERSION@ settings</description>
+    <message>Authentication is required to change Login Loop Recovery v@VERSION@ settings</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/python3</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">/opt/llr/bin/llr-config-write</annotate>
+  </action>
+  <action id="org.llr.backup">
+    <description>Save display manager packages for offline recovery</description>
+    <message>Authentication is required to download and save packages</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/python3</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">/opt/llr/bin/llr-backup</annotate>
+  </action>
+</policyconfig>

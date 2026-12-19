@@ -1,0 +1,6 @@
+[Unit]
+Description=Login Loop Recovery v@VERSION@ (minimal text-mode boot)
+Requires=basic.target
+After=basic.target
+Wants=llr-tui-recovery.service
+AllowIsolate=yes
