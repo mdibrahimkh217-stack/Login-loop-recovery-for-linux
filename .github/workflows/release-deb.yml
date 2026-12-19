@@ -1,0 +1,30 @@
+name: Build and attach .deb
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the .deb to (e.g. v0.3.12)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: Build .deb
+        run: sh build.sh
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Login Loop Recovery $TAG" --notes "Debian package. Install: sudo apt install ./login-loop-recovery_*_all.deb"
+          gh release upload "$TAG" ../login-loop-recovery_*_all.deb --clobber
