@@ -872,7 +872,7 @@ class App:
             if self.cfg.get("advanced_mode"):
                 base.append(("Shell", "advanced mode: raw keyboard input", "warn"))
                 keys.append("shell")
-            base += [("Log & Screenshot", "view saved logs and screenshots", None),
+            base += [("Console log & screenshot", "view saved logs and screenshots", None),
                      ("System info", "distro, kernel, display manager, disk and memory", None),
                      ("Settings", "theme, box alignment, font size, advanced mode", None),
                      ("Help", "how this recovery console works", None),
