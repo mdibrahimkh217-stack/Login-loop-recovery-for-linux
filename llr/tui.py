@@ -20,13 +20,13 @@ ESC = 27
 RISK_ROLE = {"green": "ok", "yellow": "warn", "red": "bad"}
 # Reserve and log actions live in the Command Book (they are tool actions, not shell commands).
 TOOL_ENTRIES = [
-    {"id": "tool_release", "category": "Reserve & log", "action": "release", "risk": "yellow",
+    {"id": "tool_release", "category": "Reserve & internal tool log", "action": "release", "risk": "yellow",
      "title": "Release the reserve space (frees disk space)", "verified": True,
      "explain": "Deletes the reserve file to free disk space. You can recreate it later."},
-    {"id": "tool_recreate", "category": "Reserve & log", "action": "recreate", "risk": "yellow",
+    {"id": "tool_recreate", "category": "Reserve & internal tool log", "action": "recreate", "risk": "yellow",
      "title": "Recreate the reserve space (admin password)", "verified": True,
      "explain": "Creates the reserve file again. Needs the admin password."},
-    {"id": "tool_log", "category": "Reserve & log", "action": "log", "risk": "green",
+    {"id": "tool_log", "category": "Reserve & internal tool log", "action": "log", "risk": "green",
      "title": "Show the internal tool log (last lines)", "verified": True,
      "explain": "Shows the last lines of the tool's own log."},
 ]
@@ -163,7 +163,7 @@ HELP_LINES = [
     "Diagnose      Read-only scan for common login-loop causes, including a safe chkdsk of every drive.",
     "Chkdsk        Pick one drive. Confirms before the scan. Asks again, only if errors were found,",
     "              before any repair. A clean scan does not ask a second time.",
-    "Console log & Screenshot Logs and screenshots saved in the log folder (GUI Log & Screenshot tab).",
+    "Console log & screenshot Logs and screenshots saved in the log folder (GUI Log & Screenshot tab).",
     "              If that drive is not connected, logging is skipped and an error is shown.",
     "Command list  Ready-made commands with explanations and a risk colour:",
     "              green = read-only/safe, yellow = changes something, red = dangerous.",
@@ -181,7 +181,7 @@ HELP_LINES = [
     "Screenshot:   press PrtSc on any screen. Some keyboards send nothing for PrtSc",
     "              on this console - then press F12, which does the same.",
     "              A short message appears in the bottom-right corner. The HTML file is saved",
-    "              in the \"screenshot\" folder inside the log folder (see Console log & Screenshot).", "",
+    "              in the \"screenshot\" folder inside the log folder (see Console log & screenshot).", "",
     "Switch screens: Ctrl+Alt+F1..F8.  Ctrl+Alt+F3 is a normal login console.",
     "Internal tool log: /var/log/llr/llr.log",
     "User logs: the folder set in the GUI Log tab (default is the Offline backup folder).",
@@ -984,7 +984,7 @@ class App:
         while True:
             logs = userlog.list_logs(directory)
             shots = userlog.list_shots(directory)
-            i = ui.menu("Console log & Screenshot", [("Logs  (%d)" % len(logs), None),
+            i = ui.menu("Console log & screenshot", [("Logs  (%d)" % len(logs), None),
                                      ("Screenshots  (%d)" % len(shots), None)], start=sel,
                         detail=lambda k: [["Diagnose and activity logs.", directory],
                                           ["Saved with PrtSc (or F12) on any screen.",
