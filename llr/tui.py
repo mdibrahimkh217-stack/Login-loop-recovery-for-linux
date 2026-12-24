@@ -4,6 +4,7 @@ import os
 import re
 import platform
 import shlex
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -113,22 +114,38 @@ def _root_disk():
         return "unknown"
 
 
+def _fastfetch_lines():
+    exe = shutil.which("fastfetch")
+    if not exe:
+        return None
+    try:
+        out = subprocess.run([exe, "--pipe"], capture_output=True, text=True, timeout=8).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    lines = [l.rstrip() for l in out.splitlines() if l.strip()]
+    return lines or None
+
+
 def system_info_lines(env, cfg):
-    rsize = reserve.total_status(cfg)
-    rows = [
-        ("Distro", env.get("pretty", "Linux")),
-        ("Package manager", env.get("pm", "unknown")),
-        ("Display manager", env.get("dm", "unknown")),
-        ("Kernel", platform.release()),
-        ("Architecture", platform.machine()),
-        ("Uptime", _uptime()),
-        ("Memory", _memory()),
-        ("Root disk", _root_disk()),
-        ("Reserve", C.human(rsize) if rsize else "none"),
-        ("Running as", "root" if env.get("root") else "not root"),
-        ("Console version", C.VERSION),
-    ]
-    return ["%-16s %s" % (k + ":", v) for k, v in rows]
+    body = _fastfetch_lines()
+    if body is None:
+        rows = [
+            ("Distro", env.get("pretty", "Linux")),
+            ("Package manager", env.get("pm", "unknown")),
+            ("Display manager", env.get("dm", "unknown")),
+            ("Kernel", platform.release()),
+            ("Architecture", platform.machine()),
+            ("Uptime", _uptime()),
+            ("Memory", _memory()),
+            ("Root disk", _root_disk()),
+            ("Running as", "root" if env.get("root") else "not root"),
+        ]
+        body = ["%-16s %s" % (k + ":", v) for k, v in rows]
+    total = reserve.total_status(cfg)
+    body += ["",
+             "%-16s %s" % ("Total reserve:", C.human(total) if total else "none"),
+             "%-16s %s" % ("Console version:", C.VERSION)]
+    return body
 SHOT_KEYS = (getattr(curses, "KEY_PRINT", -999), curses.KEY_F12)
 # Linux-console palette (normal 0-7, bright 8-15)
 PALETTE = ["#000000", "#aa0000", "#00aa00", "#aa5500", "#0000aa", "#aa00aa", "#00aaaa", "#aaaaaa",
@@ -146,9 +163,9 @@ HELP_LINES = [
     "Diagnose      Read-only scan for common login-loop causes, including a safe chkdsk of every drive.",
     "Chkdsk        Pick one drive. Confirms before the scan. Asks again, only if errors were found,",
     "              before any repair. A clean scan does not ask a second time.",
-    "Log & Screenshot Logs and screenshots saved in the log folder (GUI Log & Screenshot tab).",
+    "Console log & Screenshot Logs and screenshots saved in the log folder (GUI Log & Screenshot tab).",
     "              If that drive is not connected, logging is skipped and an error is shown.",
-    "Command Book  Ready-made commands with explanations and a risk colour:",
+    "Command list  Ready-made commands with explanations and a risk colour:",
     "              green = read-only/safe, yellow = changes something, red = dangerous.",
     "Files         Browse drives, copy, cut, paste and delete files.",
     "              Enter on a .sh file asks permission, then marks it executable and runs it.",
@@ -164,7 +181,7 @@ HELP_LINES = [
     "Screenshot:   press PrtSc on any screen. Some keyboards send nothing for PrtSc",
     "              on this console - then press F12, which does the same.",
     "              A short message appears in the bottom-right corner. The HTML file is saved",
-    "              in the \"screenshot\" folder inside the log folder (see Log & Screenshot).", "",
+    "              in the \"screenshot\" folder inside the log folder (see Console log & Screenshot).", "",
     "Switch screens: Ctrl+Alt+F1..F8.  Ctrl+Alt+F3 is a normal login console.",
     "Internal tool log: /var/log/llr/llr.log",
     "User logs: the folder set in the GUI Log tab (default is the Offline backup folder).",
@@ -865,7 +882,7 @@ class App:
         while True:
             self.reload_cfg()
             base = [("Diagnose", "scan for common login-loop causes", None),
-                    ("Command Book", "ready-made fix commands, reserve space and tool log", None),
+                    ("Command list", "ready-made fix commands, reserve space and tool log", None),
                     ("Chkdsk", "check one drive; repair only after a second Yes", None),
                     ("Files", "browse drives, copy, move, delete", None)]
             keys = ["diag", "book", "chkdsk", "files"]
@@ -908,6 +925,8 @@ class App:
             self.ui.alert("Could not switch", ["Press Ctrl+Alt+F7 to reach the login screen."], "warn")
 
     def screen_sysinfo(self):
+        if not self.require_admin("Open System info"):
+            return
         self.ui.pager("System info", logo_lines(self.env) + [""] + system_info_lines(self.env, self.cfg))
 
     # ----------------------------------------------------------- diagnose
@@ -965,7 +984,7 @@ class App:
         while True:
             logs = userlog.list_logs(directory)
             shots = userlog.list_shots(directory)
-            i = ui.menu("Log & Screenshot", [("Logs  (%d)" % len(logs), None),
+            i = ui.menu("Console log & Screenshot", [("Logs  (%d)" % len(logs), None),
                                      ("Screenshots  (%d)" % len(shots), None)], start=sel,
                         detail=lambda k: [["Diagnose and activity logs.", directory],
                                           ["Saved with PrtSc (or F12) on any screen.",
@@ -1116,7 +1135,7 @@ class App:
             book = TOOL_ENTRIES + self.book
             cats = commandbook.categories(book)
             counts = {x: sum(1 for e in book if e["category"] == x) for x in cats}
-            c = ui.menu("Command Book", [(x, None) for x in cats], start=ci,
+            c = ui.menu("Command list", [(x, None) for x in cats], start=ci,
                         detail=lambda k: ["%d ready-made commands in this group." % counts[cats[k]]])
             if c is None:
                 return
@@ -1124,7 +1143,7 @@ class App:
             entries = [e for e in book if e["category"] == cats[c]]
             ei = 0
             while True:
-                j = ui.menu("Command Book / " + cats[c],
+                j = ui.menu("Command list / " + cats[c],
                             [(self.entry_label(e), RISK_ROLE[e["risk"]]) for e in entries],
                             start=ei, detail=lambda k: [entries[k]["explain"]])
                 if j is None:
@@ -1788,15 +1807,19 @@ class App:
         positions = ["bottom", "top", "side"]
         sel = 0
         while True:
-            rsize = reserve.total_status(self.cfg)
-            header = ["Theme: %s   Hint bar: %s   Align: %s   Font size: %s   Advanced mode: %s" % (
-                self.cfg["theme"], self.cfg["hint_pos"], self.cfg.get("align", "start"),
-                self.cfg.get("font_size", "default"), "ON" if self.cfg["advanced_mode"] else "off"),
-                "Reserve: %s (max wanted %s MB)" % (C.human(rsize) if rsize else "none", self.cfg["reserve_mb"]),
-                "Backup folder: %s" % (self.cfg["backup_dir"] or "(not set; use the GUI Backup tab)"),
-                "Log folder: %s   Log every move: %s" % (
-                    userlog.effective_dir(self.cfg) or "(not set)",
-                    "ON" if self.cfg.get("log_every_move") else "off")]
+            paths = reserve.all_paths(self.cfg)
+            total = reserve.total_status(self.cfg)
+            header = ["Theme: %s   Hint bar: %s   Font size: %s" % (
+                self.cfg["theme"].capitalize(), self.cfg["hint_pos"], self.cfg.get("font_size", "default")),
+                "Advanced mode: %s   Log every move: %s" % (
+                    "ON" if self.cfg["advanced_mode"] else "off",
+                    "ON" if self.cfg.get("log_every_move") else "off"),
+                "Total reserve: %s" % (C.human(total) if total else "none"),
+                "Reserve file: " + (paths[0] if paths else "(not set)")]
+            for p in paths[1:]:
+                header.append("              " + p)
+            header.append("Backup folder: %s" % (self.cfg["backup_dir"] or "(not set; use the GUI Backup tab)"))
+            header.append("Log folder: %s" % (userlog.effective_dir(self.cfg) or "(not set)"))
             items = [("Turn advanced mode on/off (admin password)", None),
                      ("Change theme", None),
                      ("Move the key-hint bar (bottom/top/side)", None),

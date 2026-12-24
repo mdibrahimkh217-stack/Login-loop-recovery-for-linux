@@ -108,7 +108,7 @@ def check_dm(env):
 def check_reserve(cfg):
     size = reserve.total_status(cfg)
     if size > 0:
-        return Check("Reserve space", INFO, "%s held at %s (can be released in Settings)"
+        return Check("Reserve space", INFO, "%s held at %s (can be released in Command list)"
                      % (C.human(size), cfg["reserve_path"]))
     return Check("Reserve space", WARN, "no reserve file; recovery is harder when the disk is full")
 

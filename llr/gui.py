@@ -84,7 +84,7 @@ def preview_html(spec, hint_pos, align="start"):
             {"start": "left", "center": "center", "end": "right"}.get(align, "left"), fg, bg, t)
 
     body = [line("title", " Login Loop Recovery v" + C.VERSION), line("normal", "   Diagnose"),
-            line("select", " > Command Book"), line("dir", "   Files/"),
+            line("select", " > Command list"), line("dir", "   Files/"),
             line("ok", "   [OK] Disk space /"), line("warn", "   [!!] /tmp permissions"),
             line("bad", "   [XX] Display manager"), line("dim", "   (dim helper text)")]
     hints = line("hint", " Up/Down Move  Enter Select  Esc Back")
