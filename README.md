@@ -4,7 +4,7 @@
 
 **A tiny recovery console for Linux login loops — for when the disk is full and your desktop just keeps bouncing you back to the login screen.**
 
-![version](https://img.shields.io/badge/version-0.3.12-blue)
+![version](https://img.shields.io/badge/version-0.3.14-blue)
 ![platform](https://img.shields.io/badge/platform-Linux-lightgrey)
 ![display manager](https://img.shields.io/badge/display%20manager-LightDM%20%2F%20X11-green)
 ![GUI](https://img.shields.io/badge/GUI-PySide6-informational)
@@ -60,7 +60,7 @@ Press **Ctrl+Alt+F8** to open the recovery console. The normal login console (**
 - A pre-allocated file (`.llr-reserve`) on `/`, and on `/home` too if it is a separate mount.
 - Minimum **100 MB**. You choose the maximum in the GUI (*Reserve space* tab).
 - If free space is short, 10% of the free space is kept free and the rest is reserved.
-- **Settings → "Log in as normal"** frees the reserve. Then press **Ctrl+Alt+F7**, log in, and free more space.
+- **Back to lock screen** switches to the login screen (Ctrl+Alt+F7). Free space from **Command Book → Reserve & log → Release the reserve space**.
 
 ## 🗒️ Logs and screenshots
 
@@ -97,6 +97,8 @@ Headless-checked only (0.3.8): the screenshot save, the Log & Screenshot lists, 
 
 ## 📝 Changelog
 
+- **0.3.14** — Log & Screenshot is back in the main menu (after Shell); the app icon has a wrench and gear on a calm blue-green background.
+- **0.3.13** — Main menu reordered (System info, Back to lock screen, Restart console). Reserve and log actions moved into the Command Book; Settings trimmed to advanced mode, theme, key-hint bar, box alignment and font size. System info shows a Debian or Arch ASCII logo. Default theme is Mono; "ok" text in the Light theme is magenta. "Log in as normal" removed.
 - **0.3.12** — Added the Diagnose screenshot; the `.deb` is published under GitHub Releases.
 - **0.3.11** — README rewritten with screenshots (`docs/screenshots/`).
 - **0.3.10** — Fixed the GUI tab showing `Log _Screenshot` (Qt treats a single `&` as a shortcut marker; now written as `&&`).

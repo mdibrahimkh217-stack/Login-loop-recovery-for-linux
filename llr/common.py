@@ -8,7 +8,7 @@ import re
 import subprocess
 import time
 
-VERSION = "0.3.12"
+VERSION = "0.3.14"
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(APP_DIR, "data")
 CONF_DIR = os.environ.get("LLR_CONF_DIR", "/etc/llr")
@@ -24,7 +24,7 @@ MIN_RESERVE_MB = 100
 FREE_KEEP_RATIO = 0.10  # when free space is short, keep 10% of it free
 
 DEFAULT_CONFIG = {
-    "theme": "classic",
+    "theme": "mono",
     "custom_theme": {},
     "hint_pos": "bottom",
     "align": "start",
@@ -61,7 +61,7 @@ THEMES = {
                  warn="yellow+bold:black", bad="white+bold:red", dim="blue+bold:black",
                  dir="cyan+bold:black"),
     "light": dict(normal="black:white", select="white+bold:blue", title="blue:white",
-                  hint="white+bold:blue", key="yellow+bold:blue", ok="green:white",
+                  hint="white+bold:blue", key="yellow+bold:blue", ok="magenta:white",
                   warn="red:white", bad="white+bold:red", dim="blue:white",
                   dir="blue+bold:white"),
     "green": dict(normal="green:black", select="black:green", title="green+bold:black",

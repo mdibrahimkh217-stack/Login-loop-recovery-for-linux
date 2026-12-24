@@ -2,7 +2,10 @@
 import curses
 import os
 import re
+import platform
 import shlex
+import subprocess
+import sys
 import textwrap
 import time
 
@@ -14,6 +17,118 @@ ENTER = (10, 13, curses.KEY_ENTER)
 BACK = (127, 8, curses.KEY_BACKSPACE)
 ESC = 27
 RISK_ROLE = {"green": "ok", "yellow": "warn", "red": "bad"}
+# Reserve and log actions live in the Command Book (they are tool actions, not shell commands).
+TOOL_ENTRIES = [
+    {"id": "tool_release", "category": "Reserve & log", "action": "release", "risk": "yellow",
+     "title": "Release the reserve space (frees disk space)", "verified": True,
+     "explain": "Deletes the reserve file to free disk space. You can recreate it later."},
+    {"id": "tool_recreate", "category": "Reserve & log", "action": "recreate", "risk": "yellow",
+     "title": "Recreate the reserve space (admin password)", "verified": True,
+     "explain": "Creates the reserve file again. Needs the admin password."},
+    {"id": "tool_log", "category": "Reserve & log", "action": "log", "risk": "green",
+     "title": "Show the internal tool log (last lines)", "verified": True,
+     "explain": "Shows the last lines of the tool's own log."},
+]
+DEBIAN_LOGO = [
+    "       _,met$$$$$gg.",
+    "    ,g$$$$$$$$$$$$$$$P.",
+    "  ,g$$P\"     \"\"\"Y$$.\".",
+    " ,$$P'              `$$$.",
+    "',$$P       ,ggs.     `$$b:",
+    "`d$$'     ,$P\"'   .    $$$",
+    " $$P      d$'     ,    $$P",
+    " $$:      $$.   -    ,d$$'",
+    " $$;      Y$b._   _,d$P'",
+    " Y$$.    `.`\"Y$$$$P\"'",
+    " `$$b      \"-.__",
+    "  `Y$$b",
+    "   `Y$$.",
+    "     `$$b.",
+    "       `Y$$b.",
+    "         `\"Y$b._",
+    "             `\"\"\"",
+]
+ARCH_LOGO = [
+    "                   -`",
+    "                  .o+`",
+    "                 `ooo/",
+    "                `+oooo:",
+    "               `+oooooo:",
+    "               -+oooooo+:",
+    "             `/:-:++oooo+:",
+    "            `/++++/+++++++:",
+    "           `/++++++++++++++:",
+    "          `/+++ooooooooooooo/`",
+    "         ./ooosssso++osssssso+`",
+    "        .oossssso-````/ossssss+`",
+    "       -osssssso.      :ssssssso.",
+    "      :osssssss/        osssso+++.",
+    "     /ossssssss/        +ssssooo/-",
+    "   `/ossssso+/:-        -:/+osssso+-",
+    "  `+sso+:-`                 `.-/+oso:",
+    " `++:.                           `-/+/",
+    " .`                                 `/",
+]
+
+
+def logo_lines(env):
+    distro = env.get("distro", "")
+    like = (env.get("like", "") or "").split()
+    if distro == "debian" or (distro not in ("arch",) and "debian" in like):
+        return DEBIAN_LOGO
+    if distro == "arch" or "arch" in like:
+        return ARCH_LOGO
+    return ["[ no logo for this system ]"]
+
+
+def _uptime():
+    try:
+        with open("/proc/uptime", encoding="utf-8") as f:
+            s = int(float(f.read().split()[0]))
+        return "%dd %02dh %02dm" % (s // 86400, (s % 86400) // 3600, (s % 3600) // 60)
+    except (OSError, ValueError, IndexError):
+        return "unknown"
+
+
+def _memory():
+    try:
+        vals = {}
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            for line in f:
+                k, _, rest = line.partition(":")
+                vals[k] = int(rest.split()[0]) * 1024
+        total, avail = vals["MemTotal"], vals.get("MemAvailable", 0)
+        return "%s used of %s" % (C.human(total - avail), C.human(total))
+    except (OSError, ValueError, KeyError, IndexError):
+        return "unknown"
+
+
+def _root_disk():
+    try:
+        st = os.statvfs("/")
+        total = st.f_blocks * st.f_frsize
+        free = st.f_bavail * st.f_frsize
+        return "%s used of %s (%s free)" % (C.human(total - free), C.human(total), C.human(free))
+    except OSError:
+        return "unknown"
+
+
+def system_info_lines(env, cfg):
+    rsize = reserve.total_status(cfg)
+    rows = [
+        ("Distro", env.get("pretty", "Linux")),
+        ("Package manager", env.get("pm", "unknown")),
+        ("Display manager", env.get("dm", "unknown")),
+        ("Kernel", platform.release()),
+        ("Architecture", platform.machine()),
+        ("Uptime", _uptime()),
+        ("Memory", _memory()),
+        ("Root disk", _root_disk()),
+        ("Reserve", C.human(rsize) if rsize else "none"),
+        ("Running as", "root" if env.get("root") else "not root"),
+        ("Console version", C.VERSION),
+    ]
+    return ["%-16s %s" % (k + ":", v) for k, v in rows]
 SHOT_KEYS = (getattr(curses, "KEY_PRINT", -999), curses.KEY_F12)
 # Linux-console palette (normal 0-7, bright 8-15)
 PALETTE = ["#000000", "#aa0000", "#00aa00", "#aa5500", "#0000aa", "#aa00aa", "#00aaaa", "#aaaaaa",
@@ -750,18 +865,20 @@ class App:
         while True:
             self.reload_cfg()
             base = [("Diagnose", "scan for common login-loop causes", None),
+                    ("Command Book", "ready-made fix commands, reserve space and tool log", None),
                     ("Chkdsk", "check one drive; repair only after a second Yes", None),
-                    ("Log & Screenshot", "view saved logs and screenshots", None),
-                    ("Command Book", "ready-made fix commands", None),
                     ("Files", "browse drives, copy, move, delete", None)]
-            keys = ["diag", "chkdsk", "log", "book", "files"]
+            keys = ["diag", "book", "chkdsk", "files"]
             if self.cfg.get("advanced_mode"):
                 base.append(("Shell", "advanced mode: raw keyboard input", "warn"))
                 keys.append("shell")
-            base += [("Settings", "theme, alignment, font size, reserve space, advanced mode", None),
+            base += [("Log & Screenshot", "view saved logs and screenshots", None),
+                     ("System info", "distro, kernel, display manager, disk and memory", None),
+                     ("Settings", "theme, box alignment, font size, advanced mode", None),
                      ("Help", "how this recovery console works", None),
-                     ("Lock / restart this screen", "leave the console and return to the login screen", None)]
-            keys += ["settings", "help", "quit"]
+                     ("Back to lock screen", "switch to the login screen (Ctrl+Alt+F7)", None),
+                     ("Restart console", "restart this recovery console", None)]
+            keys += ["log", "sysinfo", "settings", "help", "lock", "restart"]
             notes = [nt for _, nt, _ in base]
             items = [(lb, ro) for lb, _, ro in base]
             e = self.env
@@ -769,12 +886,29 @@ class App:
                 e["pretty"], e["pm"], e["dm"], "root" if e["root"] else "not root")]
             i = ui.menu("Login Loop Recovery v" + C.VERSION, items, header=header, start=sel,
                         detail=lambda k: [notes[k]],
-                        hints=[("Up/Down", "Move"), ("Enter", "Select"), ("Esc", "Lock")])
-            if i is None or keys[i] == "quit":
-                return
+                        hints=[("Up/Down", "Move"), ("Enter", "Select"), ("Esc", "Lock screen")])
+            if i is None:
+                self.lock_screen()
+                continue
             sel = i
             self.note("menu", keys[i])
-            self.safe(getattr(self, "screen_" + keys[i]))
+            if keys[i] == "lock":
+                self.lock_screen()
+            elif keys[i] == "restart":
+                return "restart"
+            else:
+                self.safe(getattr(self, "screen_" + keys[i]))
+
+    def lock_screen(self):
+        """Switch to the login screen (VT 7). This console keeps running on its own VT."""
+        try:
+            subprocess.run(["chvt", "7"], check=True, timeout=5,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            self.ui.alert("Could not switch", ["Press Ctrl+Alt+F7 to reach the login screen."], "warn")
+
+    def screen_sysinfo(self):
+        self.ui.pager("System info", logo_lines(self.env) + [""] + system_info_lines(self.env, self.cfg))
 
     # ----------------------------------------------------------- diagnose
     def screen_diag(self):
@@ -976,17 +1110,18 @@ class App:
     # -------------------------------------------------------- command book
     def screen_book(self):
         ui = self.ui
-        cats = commandbook.categories(self.book)
         ci = 0
         while True:
             self.reload_cfg()
-            counts = {x: sum(1 for e in self.book if e["category"] == x) for x in cats}
+            book = TOOL_ENTRIES + self.book
+            cats = commandbook.categories(book)
+            counts = {x: sum(1 for e in book if e["category"] == x) for x in cats}
             c = ui.menu("Command Book", [(x, None) for x in cats], start=ci,
                         detail=lambda k: ["%d ready-made commands in this group." % counts[cats[k]]])
             if c is None:
                 return
             ci = c
-            entries = [e for e in self.book if e["category"] == cats[c]]
+            entries = [e for e in book if e["category"] == cats[c]]
             ei = 0
             while True:
                 j = ui.menu("Command Book / " + cats[c],
@@ -995,7 +1130,43 @@ class App:
                 if j is None:
                     break
                 ei = j
-                self.safe(self.run_book_command, entries[j])
+                self.safe(self.run_book_entry, entries[j])
+
+    def run_book_entry(self, e):
+        action = e.get("action")
+        if action == "release":
+            self.release_reserve()
+        elif action == "recreate":
+            self.recreate_reserve()
+        elif action == "log":
+            self.ui.pager("Log", C.tail_log(200) or ["(log is empty)"])
+        else:
+            self.run_book_command(e)
+
+    def release_reserve(self):
+        ui = self.ui
+        rsize = reserve.total_status(self.cfg)
+        if not rsize:
+            ui.alert("No reserve", ["There is no reserve file."])
+            return
+        if ui.confirm("Release reserve", [
+                "Delete the reserve file and free %s?" % C.human(rsize),
+                "You can recreate it later."], "warn"):
+            try:
+                freed = reserve.release_all(self.cfg)
+                C.log_event("reserve_release", freed=freed)
+                ui.alert("Done", ["Freed %s." % C.human(freed)], "ok")
+            except (OSError, ValueError) as e:
+                ui.alert("Failed", [str(e)], "bad")
+
+    def recreate_reserve(self):
+        ui = self.ui
+        if self.require_admin("Recreate the reserve file"):
+            try:
+                got = sum(g for _, _, g in reserve.create_for_config(self.cfg))
+                ui.alert("Done", ["Reserve is now %s." % C.human(got)], "ok")
+            except (OSError, ValueError) as e:
+                ui.alert("Failed", [str(e)], "bad")
 
     def run_book_command(self, e):
         ui = self.ui
@@ -1626,21 +1797,14 @@ class App:
                 "Log folder: %s   Log every move: %s" % (
                     userlog.effective_dir(self.cfg) or "(not set)",
                     "ON" if self.cfg.get("log_every_move") else "off")]
-            items = [("Log in as normal (free the reserved space)", "ok"),
-                     ("Change theme", None), ("Move the key-hint bar (bottom/top/side)", None),
-                     ("Turn advanced mode on/off (admin password)", None),
-                     ("Release the reserve space now (frees disk space)", "warn"),
-                     ("Recreate the reserve file (admin password)", None),
-                     ("Show the internal tool log (last lines)", None),
-                     ("Move the whole box (start/center/end)", None),
+            items = [("Turn advanced mode on/off (admin password)", None),
+                     ("Change theme", None),
+                     ("Move the key-hint bar (bottom/top/side)", None),
+                     ("Box alignment (start/center/end)", None),
                      ("Change font size", None)]
-            snotes = ["Frees the reserved space so the login screen can write again.",
+            snotes = ["Raw keyboard shell. Needs the admin password.",
                       "Cycles through the colour themes.",
                       "Moves the key-hint bar: bottom, top or side.",
-                      "Raw keyboard shell. Needs the admin password.",
-                      "Deletes the reserve file to free disk space.",
-                      "Creates the reserve file again.",
-                      "Shows the last lines of the tool's own log.",
                       "Puts every box at the left (start), middle (center) or right (end).",
                       "Cycles the console font size (needs an installed font)."]
             i = ui.menu("Settings", items, header=header, start=sel,
@@ -1650,7 +1814,9 @@ class App:
             sel = i
             self.note("settings", items[i][0])
             if i == 0:
-                self.login_as_normal()
+                if self.require_admin("Change advanced mode"):
+                    self.cfg["advanced_mode"] = not self.cfg["advanced_mode"]
+                    self.save_config()
             elif i == 1:
                 self.cfg["theme"] = themes[(themes.index(self.cfg["theme"]) + 1) % len(themes)] \
                     if self.cfg["theme"] in themes else "classic"
@@ -1660,35 +1826,10 @@ class App:
                 self.cfg["hint_pos"] = positions[(positions.index(self.cfg["hint_pos"]) + 1) % 3]
                 self.save_config()
             elif i == 3:
-                if self.require_admin("Change advanced mode"):
-                    self.cfg["advanced_mode"] = not self.cfg["advanced_mode"]
-                    self.save_config()
-            elif i == 4:
-                if rsize and ui.confirm("Release reserve", [
-                        "Delete the reserve file and free %s?" % C.human(rsize),
-                        "You can recreate it later."], "warn"):
-                    try:
-                        freed = reserve.release_all(self.cfg)
-                        C.log_event("reserve_release", freed=freed)
-                        ui.alert("Done", ["Freed %s." % C.human(freed)], "ok")
-                    except (OSError, ValueError) as e:
-                        ui.alert("Failed", [str(e)], "bad")
-                elif not rsize:
-                    ui.alert("No reserve", ["There is no reserve file."])
-            elif i == 5:
-                if self.require_admin("Recreate the reserve file"):
-                    try:
-                        got = sum(g for _, _, g in reserve.create_for_config(self.cfg))
-                        ui.alert("Done", ["Reserve is now %s." % C.human(got)], "ok")
-                    except (OSError, ValueError) as e:
-                        ui.alert("Failed", [str(e)], "bad")
-            elif i == 6:
-                ui.pager("Log", C.tail_log(200) or ["(log is empty)"])
-            elif i == 7:
                 cur = self.cfg.get("align", "start")
                 self.cfg["align"] = C.ALIGNS[(C.ALIGNS.index(cur) + 1) % 3] if cur in C.ALIGNS else "start"
                 self.save_config()
-            elif i == 8:
+            elif i == 4:
                 cur = self.cfg.get("font_size", "default")
                 self.cfg["font_size"] = C.FONT_SIZES[(C.FONT_SIZES.index(cur) + 1) % len(C.FONT_SIZES)] \
                     if cur in C.FONT_SIZES else "default"
@@ -1696,29 +1837,6 @@ class App:
                     ui.alert("Font not available", ["No console font of this size is installed",
                                                     "(package: console-setup or kbd/fonts-terminus)."], "warn")
                 self.save_config()
-
-    def login_as_normal(self):
-        """Free the reserved space so the display manager can write again."""
-        ui = self.ui
-        rsize = reserve.total_status(self.cfg)
-        if not rsize:
-            ui.alert("Nothing to free", ["There is no reserve file.",
-                     "If the disk is still full, use Files to delete big files first."], "warn")
-            return
-        if not self.require_admin("Free the reserved space to log in"):
-            return
-        if not ui.confirm("Log in as normal", [
-                "This frees %s of reserved space now." % C.human(rsize),
-                "Then press Ctrl+Alt+F7 and log in as usual.",
-                "Free more space soon, then recreate the reserve in Settings."], "warn"):
-            return
-        try:
-            freed = reserve.release_all(self.cfg)
-            C.log_event("login_as_normal", freed=freed)
-            ui.alert("Done", ["Freed %s." % C.human(freed),
-                     "Press Ctrl+Alt+F7 and log in."], "ok")
-        except (OSError, ValueError) as e:
-            ui.alert("Failed", [str(e)], "bad")
 
     def screen_help(self):
         ui = self.ui
@@ -1739,7 +1857,7 @@ class App:
 
 def _run(scr):
     app = App(scr)
-    app.home()
+    return app.home()
 
 
 def main():
@@ -1750,6 +1868,8 @@ def main():
     os.environ.setdefault("ESCDELAY", "40")
     os.environ.setdefault("TERM", "linux")
     try:
-        curses.wrapper(_run)
+        result = curses.wrapper(_run)
     except KeyboardInterrupt:
-        pass
+        result = None
+    if result == "restart":
+        os.execv(sys.executable, [sys.executable] + sys.argv)

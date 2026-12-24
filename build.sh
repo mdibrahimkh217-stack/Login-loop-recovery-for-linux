@@ -15,7 +15,7 @@ command -v dpkg-deb >/dev/null || { echo "dpkg-deb not found"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 P="$T/pkg"
 mkdir -p "$P/DEBIAN" "$P/opt/llr" "$P/usr/bin" "$P/lib/systemd/system" \
-         "$P/usr/share/polkit-1/actions" "$P/usr/share/applications" "$P/etc/grub.d" "$P/usr/share/doc/login-loop-recovery"
+         "$P/usr/share/polkit-1/actions" "$P/usr/share/applications" "$P/usr/share/icons/hicolor/scalable/apps" "$P/etc/grub.d" "$P/usr/share/doc/login-loop-recovery"
 cp -r "$HERE/llr" "$HERE/bin" "$P/opt/llr/"
 find "$P/opt/llr" -name __pycache__ -prune -exec rm -rf {} +
 chmod 755 "$P"/opt/llr/bin/*
@@ -24,6 +24,7 @@ mkdir -p "$T/pk"; cp "$HERE"/packaging/* "$T/pk/"; sed -i "s/@VERSION@/$VER/g" "
 install -m 644 "$T/pk/llr-tui.service" "$T/pk/llr-tui-recovery.service" "$T/pk/llr-recovery.target" "$P/lib/systemd/system/"
 install -m 644 "$T/pk/org.llr.policy" "$P/usr/share/polkit-1/actions/org.llr.policy"
 install -m 644 "$T/pk/llr-gui.desktop" "$P/usr/share/applications/llr-gui.desktop"
+install -m 644 "$HERE/packaging/llr.svg" "$P/usr/share/icons/hicolor/scalable/apps/llr.svg"
 install -m 755 "$T/pk/45_llr_recovery" "$P/etc/grub.d/45_llr_recovery"
 install -m 644 "$HERE/README.md" "$P/usr/share/doc/login-loop-recovery/README.md"
 cat > "$P/DEBIAN/control" <<CTL
